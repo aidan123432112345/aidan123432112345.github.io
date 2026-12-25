@@ -1,0 +1,10 @@
+services:
+  - type: web
+    name: mauled-vr
+    runtime: node
+    plan: free
+    region: ohio
+    rootDir: server
+    buildCommand: npm install
+    startCommand: node server.js
+    healthCheckPath: /
