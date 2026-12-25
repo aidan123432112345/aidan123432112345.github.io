@@ -6,6 +6,9 @@ const GONE={splitback:'lampjaw',fitter:'lampjaw',sump:'lampjaw',troupe:'lampjaw'
 HG_SKIN.foreman={base:'lampjaw',name:'The Foreman',s:1.08,room:'long',pool:FAC,walk:1.25,run:4.4,reach:1.1,spd:1.02,foot:'thump'};Object.assign(HG_K.VO,{foreman:'breath'});Object.assign(HG_K.SN,{foreman:'snort'});A.KIND.digger={...A.KIND.wither,name:'The Foreman'};
 const mk0=P.mk;P.mk=function(t){if(t==='digger'){const m=mk0.call(this,'wither');m.kk='digger';m.k={...m.k,name:'The Foreman'};const lo=/_l$/.test(m.parts[0].m);m.parts[0].m=!lo&&this.g.M.digger?'digger':this.g.M.digger_l?'digger_l':'digger';m.parts[0].low='digger_l';return m}const m=mk0.call(this,GONE[t]||t);if(t==='foreman')m.home=m.home||'long';return m};
 const ls0=P.lodSet;P.lodSet=function(){ls0.call(this);const hi=!HG_Q[this.qn].lod&&!this.xr;for(const m of[...this.mons,...(this.me?[this.me]:[]),...(this.killS&&this.killS.m?[this.killS.m]:[])])if(m.kk==='digger')m.parts[0].m=hi&&this.g.M.digger?'digger':'digger_l'};
+// what shows where there is nothing at all: the fog, never a black hole
+const BG=g=>{const f=g.fog,k=g.exp?g.exp*1.55:1.8;if(!f||f[2]<.045)return[0,0,0];let c=f.map(v=>Math.max(v,0)*k);const M=[[.842479062253094,.0784335999999992,.0792237451477643],[.0423282422610123,.878468636469772,.0791661274605434],[.0423756549057051,.0784336,.879142973793104]];c=M.map(r=>r[0]*c[0]+r[1]*c[1]+r[2]*c[2]).map(v=>{v=Math.min(1,Math.max(0,(Math.log2(Math.max(v,1e-6))+11.6)/15.5));const a=v*v,b=a*a;return Math.pow(Math.max(0,15.5*b*a-40.14*b*v+31.96*b-6.868*a*v+.4298*a+.1191*v-.00232),1.2)});const l=c[0]*.2126+c[1]*.7152+c[2]*.0722;return c.map(v=>Math.min(1,Math.max(0,l+(v-l)*1.12)))};
+globalThis.HG_BG=BG;
 const setup0=P.setup;
 P.setup=function(){setup0.call(this);
  // words: bold black, either painted straight on the wall or on a worn enamel plate
