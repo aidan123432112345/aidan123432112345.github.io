@@ -30,11 +30,11 @@ P.gotFx=function(d){const L=this.loco,v=Array.isArray(d.v)?d.v.map(x=>+x||0):[0,
  if(d.e==='frz'){this.iceT=this.t+(v[0]||6);this.iceP=null;this.sfx('spray',null,1);this.shout&&this.shout('FROZEN',add(this.vp,mul(fwd(this.yaw),1.2)),0)}else if(d.e==='thaw')this.iceT=0;
  else if(d.e==='up'){this.iceT=0;this.iceP=null;const l=len(v),q=l>24?mul(v,24/l):v;L.vel=q.slice();L.pos=add(L.pos,[0,.12,0]);this.shake=.6;this.sfx('punch',null,1.2)}
  else if(d.e==='tp'){this.iceP=null;this.loco.reset(v);this.vp=v.slice();this.sfx('gate',null,.8)}
- else if(d.e==='scr'){if(!this.me)this.kill(this.mk(pick(['wither','gorge','choir','lampjaw','splitback'])))}};
+ else if(d.e==='scr'){if(!this.me)this.kill(this.mk(pick(['lampjaw','foreman','deadfall','rootmaw'])))}};
 const N=net();if(N){const m0=N.msg;N.msg=(G,d)=>{if(d.t==='in'&&!G.isOwner())G.dev={};if(d.t==='ev'){if(d.k==='spk'){G.spook(['scream','steps'].includes(d.n)?d.n:'odd',(+d.s|0)||1);return}if(d.k==='fx'){G.gotFx(d);return}if(d.k==='snd'){const n=String(d.n);if(/^scr\d$/.test(n))G.bigScream(+n[3]);else if(n==='steps')G.spook('steps');else G.sfx(n,Array.isArray(d.p)?d.p.map(x=>+x||0):null,1.4);return}
   if(d.k==='spn'){if(G.devPut)G.devPut(String(d.n),d.p,+d.y||0);return}if(d.k==='clr'){for(const m of G.mons)m.toss&&m.toss();G.mons=[];return}}m0(G,d)}}
 // a monster put into the room by the boss
-P.devPut=function(t,p,y){if(!['lampjaw','splitback','fitter','sump','deadfall','troupe','aerial','rootmaw','wither','gorge','choir'].includes(t)||!Array.isArray(p)||this.mons.filter(m=>m.type!=='double').length>=(globalThis.HG_HS?5:9))return null;p=p.map(x=>+x||0);const m=this.mk(t);m.place(p,y);m.home=this.roomAt(p);m.anim(.02);m.cd=2;m.put=1;this.mons.push(m);this.sfx('thump',p,.8);return m};
+P.devPut=function(t,p,y){if(!['lampjaw','splitback','fitter','sump','deadfall','troupe','aerial','rootmaw','wither','gorge','choir','foreman','digger'].includes(t)||!Array.isArray(p)||this.mons.filter(m=>m.type!=='double').length>=(globalThis.HG_HS?5:9))return null;p=p.map(x=>+x||0);const m=this.mk(t);m.place(p,y);m.home=this.roomAt(p);m.anim(.02);m.cd=2;m.put=1;this.mons.push(m);this.sfx('thump',p,.8);return m};
 const st0=P.step;P.step=function(dt){const L=this.loco,d=this.dev||{},pl=this.mode==='play'||this.mode==='test';
  if(pl&&L){if(d.wgrav)L.g2=3;if(d.wheavy)L.g2=21;if(this.iceT>this.t){this.iceP=this.iceP||L.pos.slice();L.pos=this.iceP.slice();L.vel=[0,0,0]}else this.iceP=null}
  st0.call(this,dt);if(this.paused)return;if(this.iceP&&L){L.pos=this.iceP.slice();L.vel=[0,0,0]}

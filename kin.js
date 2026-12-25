@@ -23,7 +23,7 @@ const th0=P.think;P.think=function(m,dt){const t=m.skin;if(m.lg)this.unstick(m,d
   m.sp*=Math.exp(-dt*14);m.st='still';if(!vis&&m.mv>0&&rnd()<.4)this.sfx('groan',m.p,.35);m.mv=0;m.anim(vis?dt*.25:dt);m.step(dt);return}
  return th0.call(this,m,dt)};
 /* ---- where they start ---- */
-const sp0=P.spawnAll;P.spawnAll=function(){sp0.call(this);const hs=!!globalThis.HG_HS,S=[['deadfall',[-6,81]],['deadfall',[-31,88]],['troupe',[37,79]],['aerial',[50,69]],['rootmaw',[-18,74]]];if(!hs)S.push(['deadfall',[12,100]]);for(const[t,q]of S){const m=this.mk(t);let p=[q[0]+rnd(-3,3),0,q[1]+rnd(-3,3)];const o=this.rndSpot(ROOM[t]);if(rnd()<.5&&o)p=o;if(this.world.dist([p[0],.9,p[2]])<.5&&o)p=o;m.place([p[0],this.ground([p[0],1,p[2]]),p[2]],rnd(6));m.home=ROOM[t];if(m.st!=='still')m.st='roam';if(t==='aerial'&&m.cei&&m.cei(m.p)-m.p[1]>6){m.md='roof';m.xs=1}m.anim(.02);this.mons.push(m)}};
+const sp0=P.spawnAll;P.spawnAll=function(){sp0.call(this);const hs=!!globalThis.HG_HS,S=[['deadfall',[-9,76]],['deadfall',[-30,90]],['rootmaw',[47,69]]];if(!hs)S.push(['deadfall',[14,72]],['rootmaw',[-20,96]]);for(const[t,q]of S){const m=this.mk(t);let p=[q[0]+rnd(-3,3),0,q[1]+rnd(-3,3)];const o=this.rndSpot(t==='rootmaw'&&q[0]>28?'fair':ROOM[t]);if(rnd()<.5&&o)p=o;if(this.world.dist([p[0],.9,p[2]])<.5&&o)p=o;m.place([p[0],this.ground([p[0],1,p[2]]),p[2]],rnd(6));m.home=t==='rootmaw'&&q[0]>28?'fair':ROOM[t];if(m.st!=='still')m.st='roam';if(t==='aerial'&&m.cei&&m.cei(m.p)-m.p[1]>6){m.md='roof';m.xs=1}m.anim(.02);this.mons.push(m)}};
 // something from this place, for scares and late arrivals
-P.local=function(){const r=this.room;return r==='wood'?pick(['deadfall','deadfall','lampjaw']):r==='fair'?pick(['troupe','aerial','troupe']):pick(['lampjaw','splitback','fitter'])};
+P.local=function(){const r=this.room;return r==='wood'?pick(['deadfall','deadfall','lampjaw']):r==='fair'?pick(['rootmaw','lampjaw']):pick(['lampjaw','foreman'])};
 })();

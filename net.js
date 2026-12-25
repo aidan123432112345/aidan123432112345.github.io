@@ -1,6 +1,6 @@
 /* MAULED VR online: public rooms, rooms with a code, shared monsters, one player hunting the rest */
 (function(){
-const V=HG_LEVEL.V,{add,sub,mul,dot,len,norm}=V,A=HG_ACT,{Avatar,KIND,fwd,rgt,cl,lerp,mix3,rnd,T,E}=A,{SAFE,FUR,VO,SN,WEAP}=HG_K,P=HG_GAME.prototype,TYPES=['lampjaw','splitback','fitter','sump','deadfall','troupe','aerial','rootmaw','wither','gorge','choir'],SYNC={night:1,endless:1,dark:1,lobby:1},PL=34,TAU=6.28318;
+const V=HG_LEVEL.V,{add,sub,mul,dot,len,norm}=V,A=HG_ACT,{Avatar,KIND,fwd,rgt,cl,lerp,mix3,rnd,T,E}=A,{SAFE,FUR,VO,SN,WEAP}=HG_K,P=HG_GAME.prototype,TYPES=['lampjaw','splitback','fitter','sump','deadfall','troupe','aerial','rootmaw','wither','gorge','choir','foreman','digger'],SYNC={night:1,endless:1,dark:1,lobby:1},PL=34,TAU=6.28318;
 const store=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){}return null};
 let url=globalThis.HG_SERVER||'';try{const q=new URLSearchParams(location.search).get('server');if(q&&/^wss?:\/\//.test(q))url=q;else if(store('hollowgrip-server'))url=store('hollowgrip-server')}catch(e){}
 const N=globalThis.HG_NET={url,want:false,ws:null,st:'off',id:0,host:0,mode:'',code:'',cap:0,R:new Map(),rd:null,ctx:null,block:new Set(JSON.parse(store('hollowgrip-block')||'[]')),nid:0,tx:0,mx:0,sel:0,
@@ -78,7 +78,7 @@ P.breaker=function(i){if(N.live&&this.gm==='night'&&!this.pow[i])N.send({t:'ev',
 P.finish=function(){if(N.live&&this.gm==='night'){if(!N.fs||this.t>N.fs){N.fs=this.t+2;N.send({t:'ev',k:'done'})}return}fin0.call(this)};
 P.useHorn=function(){if(this.horn&&N.live)N.send({t:'ev',k:'horn'});horn0.call(this)};
 /* ---- BE THE MONSTER with real players ---- */
-const spot=(G)=>{const p=G.rndSpot(['hall','store','dry','lab','ward','cant'][Math.floor(rnd(6))])||[0,0,14];G.loco.reset([p[0],p[1]+.8,p[2]]);G.vp=G.loco.pos.slice()};
+const spot=(G)=>{const p=G.rndSpot(['hall','store','dry','lab','ward','cant'][Math.floor(rnd(6))])||[0,0,52];G.loco.reset([p[0],p[1]+.8,p[2]]);G.vp=G.loco.pos.slice()};
 N.waitRound=G=>{if(G.gm!=='hunt')return;if(G.me){G.me=null;spot(G)}G.mons=[];G.torch=true;N.rd=null;G.toast('Next round starts soon');G.hud()};
 N.round=(G,d)=>{if(G.gm!=='hunt')return;N.rd={mon:d.mon.slice(),kind:d.kind,left:d.left};N.got=0;G.mons=[];G.killS=null;G.mode='play';G.dim=0;if(d.mon.includes(N.id)){spot(G);G.beT(d.kind);G.toast('You are the monster. Catch them all')}else{if(G.me)G.me=null;spot(G);G.torch=true;G.toast('Run. '+(d.mon.length>1?'Two monsters are':'One monster is')+' loose')}G.ms.left=d.left;G.hud()};
 N.over=(G,d)=>{if(G.gm!=='hunt')return;const was=N.rd&&N.rd.mon.includes(N.id),b=d.win==='none'?0:was?(N.got||0)*12:d.win==='apes'?40:0;N.rd=null;if(b){G.save.bank+=b;G.store();G.upd()}if(d.win==='none'){G.toast('Everyone else left');G.start('hunt');return}if(G.mode==='kill'){G.killS=null;G.mode='play';N.cau=0;G.av=new Avatar(G.gore)}N.waitRound(G);G.toast((d.win==='apes'?'The apes made it':'Nobody got away')+(b?'. +'+b+' bolts':''))};
@@ -90,7 +90,7 @@ P.step=function(dt){st0.call(this,dt);if(!N.want&&!N.ws)return;const t=performan
  if(N.ws&&N.ws.readyState===1&&(this.mode==='play'||this.mode==='test')&&this.gm!==N.mode)N.join(this);if(!N.live)return;
  const d=Math.min(dt,.1);for(const r of N.R.values())r.step(d);if(t>N.tx){N.tx=t+1/12;N.tell(this)}
  if(N.sync(this)){if(N.isHost){if(this.mode==='kill')for(const m of this.mons)if(m!==this.killS.m)this.think(m,d);if(t>N.mx){N.mx=t+.1;const c=this.mons.length;if(c||N.mz)N.tellM(this);N.mz=c}
-   const w=Math.min(12,(this.gm==='night'?8:4)+Math.floor((N.count()-1)/3));if(this.gm!=='endless'&&this.gm!=='lobby'&&this.mons.length<w&&(N.wt=(N.wt||0)+d)>6){N.wt=0;const m=this.mk(['lampjaw','splitback','fitter'][Math.floor(rnd(3))]),p=this.rndSpot(['wood','fair','boil','ward'][Math.floor(rnd(4))]);if(p){m.place(p,rnd(6));m.home='hall';m.anim(.02);this.mons.push(m)}}}
+   const w=Math.min(12,(this.gm==='night'?8:4)+Math.floor((N.count()-1)/3));if(this.gm!=='endless'&&this.gm!=='lobby'&&this.mons.length<w&&(N.wt=(N.wt||0)+d)>6){N.wt=0;const m=this.mk('lampjaw'),p=this.rndSpot(['hall','cant','boil','ward'][Math.floor(rnd(4))]);if(p){m.place(p,rnd(6));m.home='hall';m.anim(.02);this.mons.push(m)}}}
   else{if(this.mode==='kill')for(const m of this.mons)if(m!==this.killS.m)puppet(this,m,d);this.mons=this.mons.filter(m=>m.nid||this.killS&&this.killS.m===m);if(this.gm==='endless'&&this.ms)this.ms.next=1e9}}
  const k=JSON.stringify(N.look(this));if(k!==N.lk){if(N.lk&&t>(N.lt||0)){N.lt=t+1;N.lk=k;N.send({t:'look',...N.look(this)})}else if(!N.lk)N.lk=k}};
 P.build=function(){const S=bd0.call(this);if(N.live&&this.mode!=='title'){const e=this.eye||this.vp,amb=p=>this.probe(p);for(const r of N.R.values()){r.name3(e);if(r.p&&S.rooms.includes(r.room)&&!(this.killS&&this.killS.fp)){r.draw(S.dyn,amb,e);if(!r.m&&!r.dead&&!r.hid&&S.blobs){const y=this.ground(r.p);if(r.p[1]-y<2.2)S.blobs.push({p:[r.p[0],y+.004,r.p[2]],n:[0,1,0],s:.32,r:.3,c:[0,0,0],a:-.6*cl(1-(r.p[1]-y)/2.4)})}}}}return S};

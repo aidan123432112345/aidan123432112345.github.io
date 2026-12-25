@@ -79,7 +79,7 @@ function leave(q) {
   r.all({ t: 'bye', id: q.id }); if (r.host === q.id) { r.host = r.p[0].id; r.all({ t: 'host', id: r.host }); } if (r.rd) { r.rd.mon.delete(q.id); checkRound(r); }
 }
 /* ---- BE THE MONSTER online: one player hunts, everyone caught joins in ---- */
-const KINDS = ['wither', 'gorge', 'choir']; // only the ones on two arms
+const KINDS = ['digger', 'wither', 'gorge', 'choir']; // only the ones on two arms
 // the staff room. Anybody without the owner word who is in there got in by cheating
 const STAFF = [-30.2, -20.8, -21.6, -13.7];
 const roundMsg = r => ({ t: 'round', mon: [...r.rd.mon], kind: r.rd.kind, left: Math.max(0, Math.round((r.rd.end - now()) / 1000)) });
