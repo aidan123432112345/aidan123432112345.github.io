@@ -148,7 +148,7 @@ setInterval(() => {
 }, 1000 / HZ);
 setInterval(() => { for (const q of socks) { if (!q.alive) q.kill(); else { q.alive = false; q.frame(9, Buffer.alloc(0)); } } const t = now(); for (const [k, v] of bans) if (v < t) bans.delete(k); }, 20000);
 
-const srv = http.createServer((q, s) => { let n = 0; const m = {}; for (const r of rooms.values()) { n += r.p.length; m[r.mode] = (m[r.mode] || 0) + r.p.length; } s.writeHead(200, { 'content-type': 'application/json', 'access-control-allow-origin': '*' }); s.end(JSON.stringify({ game: 'MAULED VR', players: n, rooms: rooms.size, modes: m })); });
+const srv = http.createServer((q, s) => { let n = 0; const m = {}; for (const r of rooms.values()) { n += r.p.length; m[r.mode] = (m[r.mode] || 0) + r.p.length; } s.writeHead(200, { 'content-type': 'application/json', 'access-control-allow-origin': '*' }); s.end(JSON.stringify({ game: 'MAULED VR', v: 12, players: n, rooms: rooms.size, modes: m })); });
 srv.on('upgrade', (q, s) => {
   const ip = ipOf(q), key = q.headers['sec-websocket-key'];
   if (!key || socks.size >= MAXCONN || (ips.get(ip) || 0) >= PERIP || (bans.get(ip) || 0) > now()) { s.end('HTTP/1.1 403 Forbidden\r\n\r\n'); return; }
