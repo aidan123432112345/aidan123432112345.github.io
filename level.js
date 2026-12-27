@@ -483,7 +483,7 @@ mkRoom('test',48,84,2,34,0,6.4,{floor:M.concrete,wall:M.brick,ceil:M.wood,ft:[15
  meta.testSpawn=[56,.7,6];meta.testDummies=[[52,10.5,0],[56,10.2,0],[60,10.5,0]];}
  seed=sd_t;
  /* ---------- the wood ---------- */
- use('wood');{const X0=-48,X1=28,Z0=57,Z1=112,BK=[150,122,100],RK=[150,150,150],NDL=[[30,44,34],[24,38,30],[36,48,34]];
+ use('wood');{const X0=-48,X1=28,Z0=57,Z1=112,BK=[150,122,100],RK=[150,150,150],NDL=[[60,45,52],[52,40,48],[66,48,50]];
   // the ground: needles, moss, and a track worn by lorries
   const RD_=[[-43.5,112],[-42.6,107],[-36.6,101.4],[-27,95],[-18.4,91],[-9,90],[-1,86],[4,77],[1,67],[0,56]],RV_=[[-41,56],[-38.4,67],[-27,78],[-18.4,90],[-21,101],[-30,108],[-40,115]],polyD=(Q_,x,z)=>{let b=1e9;for(let i=0;i<Q_.length-1;i++){const[ax,az]=Q_[i],[bx,bz]=Q_[i+1],dx=bx-ax,dz=bz-az,t=Math.max(0,Math.min(1,((x-ax)*dx+(z-az)*dz)/(dx*dx+dz*dz)));b=Math.min(b,Math.hypot(x-ax-dx*t,z-az-dz*t))}return b},roadD=(x,z)=>polyD(RD_,x,z),rvD=(x,z)=>polyD(RV_,x,z)+.5*(vnz(x*.5,1,z*.5)-.5),gy=(x,z)=>{const d=roadD(x,z),wv=smd(2.9,1.3,rvD(x,z)),r=Math.exp(-Math.pow((d-.85)/.24,2))*.035;return .045*(vnz(x*.4+50,2,z*.4+9)-.4)*smd(1.6,3,d)+.014*vnz(x*1.9+50,3,z*1.9)-r*(1-wv)-.012-.16*wv};
   patch(LT<1?64:108,LT<1?46:80,(u,v)=>{const x=X0+76*u,z=Z1-55*v,e=.2,d=roadD(x,z),m=smd(.46,.66,vnz(x*.32+90,4,z*.32+3)),w=vnz(x*1.3+20,5,z*1.3),k=Math.max(smd(2.3,1.2,d+(w-.5)*1.1),smd(3.6,2.2,rvD(x,z)+(w-.5)*1.2)),base=[126,110,88].map((q,i)=>q+([84,104,52][i]-q)*m*.85);return{p:[x,gy(x,z),z],n:V.norm([gy(x-e,z)-gy(x+e,z),2*e,gy(x,z-e)-gy(x,z+e)]),s:x,t:z,tint:base.map((q,i)=>(q+([150,140,126][i]-q)*k)*(.68+.5*w))}},76,55,M.dirt,{ld:.30});

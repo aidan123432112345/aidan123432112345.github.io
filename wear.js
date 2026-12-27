@@ -22,5 +22,8 @@ const C={},get=k=>C[k]||(C[k]=GEO[k]());globalThis.HG_WEAR={GEO,get};
 // they stand in the shops and on the hooks like everything else
 const ld0=P.load;P.load=async function(...a){const r=await ld0.apply(this,a);return r};
 const su0=P.setup;P.setup=function(){for(const k in GEO){const g=get(k),lo=[9,9,9],hi=[-9,-9,-9];for(let i=0;i<g.v.length;i+=8)for(let j=0;j<3;j++){lo[j]=Math.min(lo[j],g.v[i+j]);hi[j]=Math.max(hi[j],g.v[i+j])}this.MD[k]={lo,hi};if(!this.g.M[k])this.g.M[k]=this.g.M.bolt}return su0.call(this)};
-const bd0=P.build;P.build=function(){const S=bd0.call(this);if(!S||!S.dyn)return S;let n=0;for(const o of S.dyn)if(GEO[o.m]){n=1;break}if(!n)return S;const L=S.tools=S.tools||[];S.dyn=S.dyn.filter(o=>{if(!GEO[o.m])return true;const at=[o.M[12],o.M[13],o.M[14]];L.push({k:'w_'+o.m,geo:()=>get(o.m),M:o.M,at,r:.6,room:o.room,amb:o.amb,mo:o.mo,own:o.own});if(o.m==='lantern')L.push({k:'w_flame',geo:FL,M:o.M,at,r:.6,room:o.room,amb:o.amb,gl:1.5+.22*Math.sin(this.t*17)+.18*Math.sin(this.t*29),mo:o.mo,own:o.own});return false});return S};
+const bd0=P.build,AM=new Map(),{SAFE}=HG_K;P.build=function(){const S=bd0.call(this);if(!S||!S.dyn)return S;
+ // indoors in the friendly half: enough light on the fur so you can see each other
+ if(this.gm==='lobby'){let i=0;for(const o of S.dyn){if(!o.ft||!o.amb)continue;const k=o.room==='lobby'?1.45:2.1;let a=AM.get(i);if(!a)AM.set(i,a=new Float32Array(18));for(let j=0;j<18;j++)a[j]=o.amb[j]*k+(j%3===2?.007:.009);o.amb=a;i++}}
+ let n=0;for(const o of S.dyn)if(GEO[o.m]){n=1;break}if(!n)return S;const L=S.tools=S.tools||[];S.dyn=S.dyn.filter(o=>{if(!GEO[o.m])return true;const at=[o.M[12],o.M[13],o.M[14]];L.push({k:'w_'+o.m,geo:()=>get(o.m),M:o.M,at,r:.6,room:o.room,amb:o.amb,mo:o.mo,own:o.own});if(o.m==='lantern')L.push({k:'w_flame',geo:FL,M:o.M,at,r:.6,room:o.room,amb:o.amb,gl:1.5+.22*Math.sin(this.t*17)+.18*Math.sin(this.t*29),mo:o.mo,own:o.own});return false});return S};
 })();
