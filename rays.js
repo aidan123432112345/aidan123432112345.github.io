@@ -1,0 +1,34 @@
+/* MAULED VR: light you can see the shape of, and wires you can ride */
+(function(){
+const V=HG_LEVEL.V,{add,sub,mul,dot,len,norm}=V,{cl,lerp,rnd,T,E,fwd}=HG_ACT,P=HG_GAME.prototype,G_=Gfx.prototype,{Msh}=HG_GOODS,{cel}=HG_STF,{SAFE}=HG_K;
+const VS=`#version 300 es
+precision highp float;layout(location=0)in vec2 aQ;uniform mat4 uVP;uniform vec3 uCam,uA,uB;uniform vec2 uR;out vec2 vQ;out vec3 vP;out float vK;
+void main(){float y=aQ.y*.5+.5;vec3 d=normalize(uB-uA),p=mix(uA,uB,y),t=uCam-p,s=cross(d,t);float l=length(s);vK=l;s/=max(l,.001);p+=s*aQ.x*mix(uR.x,uR.y,y);vQ=vec2(aQ.x,y);vP=p;gl_Position=uVP*vec4(p,1.);}`,
+FS=`#version 300 es
+precision highp float;in vec2 vQ;in vec3 vP;in float vK;out vec4 o;uniform vec3 uCam,uC;uniform vec2 uR;uniform float uT,uFogD;
+void main(){float e=1.-vQ.x*vQ.x;e*=e;float y=vQ.y,r=mix(uR.x,uR.y,y),n=.5+.25*sin(vQ.x*8.+uT*.11+sin(vQ.x*19.-uT*.06)*1.4)+.25*sin(vQ.x*3.1-uT*.05+y*2.3),a=e*smoothstep(0.,.05,y)*pow(1.-y,.80)*mix(.62,1.2,n);a*=smoothstep(r*.35,r*1.5,vK)*smoothstep(.25,2.4,distance(uCam,vP))*exp(-distance(uCam,vP)*uFogD*.55);o=vec4(uC*a+(fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)-.5)/255.*step(.002,a),0.);}`;
+const sc0=G_.scene;G_.scene=function(v,S){sc0.call(this,v,S);const L=S.rays;if(!L||!L.length||v.lin||v.clip||v.flip||this.noray)return;const gl=this.gl;if(!this.P.ray)this.P.ray=this.prog(VS,FS,'ray');const u=this.com(this.P.ray,v);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_COLOR);gl.depthMask(false);gl.disable(gl.CULL_FACE);gl.bindVertexArray(this.qv);gl.uniform1f(u.uT,this.t%1000);for(const q of L){const m=mul(add(q.a,q.b),.5),r=len(sub(q.b,q.a))/2+q.r1;if(!this.inV(v,m,r)||!this.shown(v,q.a,q.r1)&&!this.shown(v,q.b,q.r1))continue;gl.uniform3fv(u.uA,q.a);gl.uniform3fv(u.uB,q.b);gl.uniform2f(u.uR,q.r0,q.r1);gl.uniform3fv(u.uC,q.k);gl.drawArrays(gl.TRIANGLE_STRIP,0,4)}gl.depthMask(true);gl.disable(gl.BLEND)};
+const bd0=P.build;P.build=function(){const S=bd0.call(this);if(!S||this.mode==='title')return S;const M=this.L.meta,R=M.rays||[],hs=!!globalThis.HG_HS,e=this.eye||this.vp,o=[];
+ if(!R.rm){R.rm=1;for(const q of R){q.room=this.roomAt([q.b[0],q.b[1]+.3,q.b[2]]);q.k=[0,0,0]}}
+ for(const q of R){if(!S.rooms.includes(q.room))continue;const m=mul(add(q.a,q.b),.5),d=len(sub(m,e));if(d>(hs?26:48))continue;const c=q.ch?this.g.chan(q.room)[q.ch-1]:1,b=Math.min(1.25,this.g.base===undefined?1:this.g.base)*c;if(b<.04)continue;q.d=d;for(let i=0;i<3;i++)q.k[i]=q.c[i]*b*(SAFE.has(q.room)?2.2:6);o.push(q)}
+ if(hs&&o.length>6){o.sort((a,b)=>a.d-b.d);o.length=6}S.rays=o;
+ // the bar on each wire
+ const Z=M.zips||[];if(Z.length){const L=S.tools=S.tools||[];for(const z of Z){if(!S.rooms.includes(z.room))continue;const p=z.at===undefined?pt(z,.35/z.L):pt(z,z.at);if(len(sub(p,e))>30)continue;const y=Math.atan2(z.d[0],z.d[2]);L.push({k:'zbar',geo:BAR,M:T(p,E(0,y,z.sw||0)),at:p,r:.4,room:z.room,amb:this.probe([p[0],p[1]-.4,p[2]],z.room)})}}
+ return S};
+const BAR=()=>{const m=new Msh(),ST=cel(0,1),DK=cel(1,1),RB=cel(1,2),bx=(x0,y0,z0,x1,y1,z1,uv)=>{const Q=[[[x0,y1,z1],[x1-x0,0,0],[0,0,z0-z1]],[[x0,y0,z0],[x1-x0,0,0],[0,0,z1-z0]],[[x0,y0,z1],[x1-x0,0,0],[0,y1-y0,0]],[[x1,y0,z0],[x0-x1,0,0],[0,y1-y0,0]],[[x1,y0,z1],[0,0,z0-z1],[0,y1-y0,0]],[[x0,y0,z0],[0,0,z1-z0],[0,y1-y0,0]]];for(const[o,u,v]of Q)m.grid(1,1,(a,b)=>add(o,add(mul(u,a),mul(v,b))),uv,1)},tube=(a,b,r,uv)=>{const d=norm(sub(b,a)),X=Math.abs(d[1])>.9?[1,0,0]:[0,1,0],s=norm(V.cross(d,X)),t=V.cross(d,s);m.grid(12,1,(p,q)=>{const k=-p*6.28318;return add(add(a,mul(sub(b,a),q)),add(mul(s,Math.cos(k)*r),mul(t,Math.sin(k)*r)))},uv,1)};
+ for(const z of[-.07,.07]){tube([-.022,.030,z],[.022,.030,z],.042,ST);tube([-.03,.030,z],[.03,.030,z],.012,DK)}for(const x of[-.034,.034])bx(x-.006,-.10,-.10,x+.006,.05,.10,DK);tube([0,-.09,0],[0,-.235,0],.014,ST);tube([-.24,-.235,0],[.24,-.235,0],.017,RB);tube([-.12,-.235,0],[-.235,-.235,0],.022,DK);tube([.12,-.235,0],[.235,-.235,0],.022,DK);return{v:new Float32Array(m.v),i:new Uint16Array(m.i)}};
+/* ---- riding ---- */
+const pt=(z,k)=>add(z.a,add(mul(sub(z.b,z.a),k),[0,-z.sg*4*k*(1-k),0]));
+const go0=P.start;P.start=function(k,...a){const r=go0.call(this,k,...a);this.zp=null;for(const z of this.L.meta.zips||[]){if(!z.L){const d=sub(z.b,z.a);z.L=len(d);z.d=mul(d,1/z.L);const p=pt(z,.35/z.L);z.I={s:.62,p:[p[0],p[1]-.23,p[2]],mode:'play',act:()=>this.ride(z),hint:()=>'Ride the wire'}}z.at=undefined;const i=this.inter.indexOf(z.I),on=(z.room==='lobby')===(this.gm==='lobby');if(on&&i<0)this.inter.push(z.I);if(!on&&i>=0)this.inter.splice(i,1)}return r};
+P.ride=function(z){if(this.zp||z.at!==undefined||this.me)return;const h=this.xr?this.lastHand||0:0,X=this.xr;this.zp={z,s:.35,v:1.4,h,t:0,o:X&&X.po?X.po[h].slice():null,sx:0};this.sfx('clang',z.a,.5)};
+const off=(G,k)=>{const q=G.zp,z=q.z,L=G.loco;G.zp=null;const v=Math.min(q.v,6.2)*k;L.vel=[z.d[0]*v,.9*k,z.d[2]*v];L.h=L.h.map(()=>L.vel.slice());L.avg=L.vel.slice();z.back=G.t+1.2;G.sfx('clang',pt(z,q.s/z.L),.35)};
+const pl0=P.play;P.play=function(dt){const q=this.zp;for(const z of this.L.meta.zips||[])if(z.at!==undefined&&(!q||q.z!==z)&&this.t>(z.back||0)){z.at-=dt*16/z.L;if(z.at<=.35/z.L)z.at=undefined}
+ if(!q||this.mode!=='play'||this.me){if(q)this.zp=null;return pl0.call(this,dt)}
+ const z=q.z,L=this.loco,X=this.xr,k0=q.s/z.L,k1=Math.min(1,(q.s+.2)/z.L),a=pt(z,k0),b=pt(z,k1),sl=(a[1]-b[1])/Math.max(.01,len(sub(b,a)));q.t+=dt;q.v=Math.max(1.6,Math.min(13,q.v+(9.8*sl*.8+1.9-.016*q.v*q.v)*dt));q.s+=q.v*dt;const k=q.s/z.L,c=pt(z,Math.min(1,k));z.at=Math.min(1,k);z.sw=.10*Math.sin(q.t*3.1)*Math.min(1,q.v/6);
+ // where the body hangs: from the hand that holds the bar
+ const o=X&&X.po?X.po[q.h]:null,hang=[c[0],c[1]-.24,c[2]],P0=o?sub(hang,o):add(hang,[0,-.50,0]);L.g2=1e-6;L.pos=P0.slice();L.vel=[0,0,0];L.last=P0.slice();L.lh=add(P0,this.hl||[0,0,0]);if(X&&X.po)for(let i=0;i<2;i++){L.H[i].p=add(P0,X.po[i]);L.H[i].was=false}else L.H.forEach((h,i)=>{h.p=add(hang,[0,0,0]);h.was=false});
+ pl0.call(this,dt);L.g2=undefined;L.pos=P0.slice();L.last=P0.slice();L.vel=mul(z.d,q.v);this.vp=add(L.pos,this.hl||[0,0,0]);if(this.hx)this.hx[q.h].p=hang.slice();
+ q.sx-=dt;if(q.sx<0){q.sx=.26;this.sfx('zip',c,.25+q.v*.075);if(this.gm!=='lobby')this.noise.push({p:c.slice(),l:9+q.v})}if(X&&this.pulse&&(q.pu=(q.pu||0)-dt)<0){q.pu=.05;this.pulse(q.h,.12+q.v*.03,40)}
+ const w=X&&X.po&&q.o?len(sub(X.po[q.h],q.o)):0;if(!X&&this.jump&&q.t>.4||X&&w>.55&&q.t>.35){off(this,1);return}if(q.s>=z.L-1.0)off(this,.75)};
+const hp0=P.handPose;P.handPose=function(){const r=hp0.call(this),q=this.zp;if(q&&!this.xr){const z=q.z,c=pt(z,Math.min(1,q.s/z.L)),s=[z.d[2],0,-z.d[0]],l=Math.hypot(s[0],s[2])||1,R=[Math.cos(this.yaw),0,-Math.sin(this.yaw)],g=dot(R,s)<0?-1:1;for(let i=0;i<2;i++)if(r[i]){r[i].p=add([c[0],c[1]-.245,c[2]],mul(s,(i?1:-1)*g*.16/l));r[i].f=[0,1,0];r[i].n=norm([z.d[0],0,z.d[2]])}}return r};
+})();

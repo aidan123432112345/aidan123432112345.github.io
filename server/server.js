@@ -26,6 +26,7 @@ function cleanName(s) {
 }
 const num = (v, a, b) => Math.min(b, Math.max(a, Number.isFinite(+v) ? +v : 0));
 const cleanLook = d => ({
+  lv: num(d.lv, 0, 999) | 0,
   name: cleanName(d.name), fur: Array.isArray(d.fur) ? d.fur.slice(0, 3).map(v => +num(v, 0, 1).toFixed(3)) : [.05, .04, .03],
   wear: ['head', 'face', 'body'].reduce((o, k) => { const v = d.wear && d.wear[k]; if (typeof v === 'string' && /^[a-z]{2,12}$/.test(v)) o[k] = v; return o; }, {})
 });
@@ -123,6 +124,7 @@ function onText(q, d) {
   if (d.k === 'spk') { if (q.id !== r.host || now() - (r.sp || 0) < 8000) return; r.sp = now(); r.all({ t: 'ev', k: 'spk', n: String(d.n).slice(0, 8), s: num(d.s, 0, 1e7) | 0 }, q); return; }
   if (d.k === 'tag0') { if (r.mode !== 'lobby' || r.tg || r.p.length < 2 || now() < (r.tgT || 0)) return; const x = r.p[Math.floor(Math.random() * r.p.length)]; r.tg = { it: new Set([x.id]), end: now() + TAGT * 1000, inf: r.p.length > 3, t: now() + 2300 }; r.all(tagMsg(r)); return; }
   if (d.k === 'tag') { const x = r.p.find(p => p.id === +d.to), g = r.tg; if (!g || !x || now() < g.t || !g.it.has(q.id) || g.it.has(x.id) || !near(q, x, 4)) return; if (!g.inf) { g.it.clear(); g.t = now() + 1200; } g.it.add(x.id); r.all({ t: 'ev', k: 'tgd', to: x.id, id: q.id, pass: g.inf ? 0 : 1 }); if (g.inf && r.p.every(p => g.it.has(p.id))) endTag(r, 'it'); return; }
+  if (d.k === 'toll') { if (r.mode === 'lobby' || now() < (r.tl || 0)) return; r.tl = now() + 30000; r.all({ t: 'ev', k: 'toll', id: q.id }); return; }
   if (d.k === 'horn') { r.all({ t: 'ev', k: 'horn', id: q.id }, q); return; }
   if (d.k === 'wave') { r.all({ t: 'ev', k: 'wave', id: q.id }, q); return; }
 }
