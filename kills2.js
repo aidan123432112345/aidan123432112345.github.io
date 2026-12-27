@@ -10,10 +10,19 @@ const ACT={
  gorge:{pre:2.55,k:[[0,1,0,.55,0,0],[.35,.9,0,1.5,-.6,0],[.62,1.15,0,.24,1.5,0],[2.05,1.15,0,.24,1.5,0],[2.55,1.0,0,.80,.1,0]],hit:[[.62,1.5]],pound:[1.05,1.42,1.80],beats:[2.05,3.26,5.06]},
  choir:{pre:2.40,k:[[0,1,0,.55,0,0],[.35,.8,0,1.2,-.2,0],[.62,.50,.24,1.44,0,.5],[.98,.50,-.24,1.44,0,-.5],[1.34,.50,.22,1.46,0,.5],[1.64,.55,0,1.75,-1,0],[1.84,1.15,0,.26,1.4,0],[2.02,1.15,0,.28,1.35,0],[2.40,.95,0,.80,.1,0]],hit:[[1.84,1.5]],bite:[.62,.98,1.34],beats:[2.0,2.55,3.74]},
  rootmaw:{pre:2.70,ins:2.15,hit:[[1.42,1.3],[2.77,1.4],[3.49,1.4],[4.35,2]],beats:[2.76,3.92]}};
+// and a second way for each of them, so you never know
+const ALT={
+ lampjaw:{pre:2.9,k:[[0,1,0,.62,0,0],[.34,.72,0,1.45,-.1,0],[1.28,.66,0,1.5,.1,.1],[1.52,1.15,-.85,.34,1.45,-.9],[1.95,1.25,.85,.34,1.45,.9],[2.15,.4,.2,2.2,-1.1,.3],[2.36,1.3,0,.30,1.4,0],[2.55,1.28,0,.33,1.35,0],[2.9,1.02,0,1.05,.1,0]],hit:[[1.52,.9],[2.36,1.7]],butt:[.70,1.12],beats:ACT.lampjaw.beats},
+ deadfall:{pre:2.9,k:[[0,1,0,.62,0,0],[.40,.6,0,2.2,-1,0],[.66,1.2,0,.26,1.45,0],[2.3,1.2,0,.26,1.45,0],[2.9,1.02,0,1.05,.1,0]],hit:[[.66,1.7]],pound:[1.10,1.50,1.92],beats:ACT.deadfall.beats},
+ foreman:{pre:2.85,k:[[0,1,0,.62,0,0],[.36,.4,.5,2.15,-1,.8],[.58,1.2,.75,.28,1.4,.9],[.72,1.2,.75,.34,1.35,.9],[1.0,.4,-.45,2.2,-1,-.8],[1.24,1.2,-.75,.28,1.4,-.9],[1.4,1.2,-.72,.34,1.35,-.9],[1.85,.62,0,1.5,0,0],[2.5,.62,0,1.5,.1,0],[2.85,1.02,0,1.05,.1,0]],hit:[[.58,1.2],[1.24,1.4]],butt:[2.15],beats:ACT.foreman.beats},
+ wither:{pre:2.5,k:[[0,1,0,.55,0,0],[.35,.6,0,1.7,-.7,0],[.58,1.1,0,.24,1.45,0],[2.0,1.1,0,.24,1.45,0],[2.5,.98,0,.85,.1,0]],hit:[[.58,1.4]],pound:[1.0,1.36,1.72],beats:ACT.wither.beats},
+ gorge:{pre:2.6,k:[[0,1,0,.55,0,0],[.35,.6,.3,1.7,-.8,.5],[.56,1.1,.55,.26,1.4,.8],[.85,.6,-.2,1.75,-.9,0],[1.06,1.15,-.5,.26,1.4,-.8],[1.36,.55,0,1.8,-1,0],[1.6,1.15,0,.24,1.5,0],[2.1,1.15,0,.24,1.5,0],[2.6,1,0,.8,.1,0]],hit:[[.56,1],[1.06,1.2],[1.6,1.6]],beats:ACT.gorge.beats},
+ choir:{pre:2.5,k:[[0,1,0,.55,0,0],[.30,.5,0,1.75,-1,0],[.52,1.15,0,.26,1.4,0],[.95,.5,.2,1.46,0,.5],[1.4,.5,-.2,1.46,0,-.5],[1.95,.5,0,1.5,0,.2],[2.5,.95,0,.8,.1,0]],hit:[[.52,1.4]],bite:[.98,1.4,1.85],beats:ACT.choir.beats}};
+const LAST={},choose=n=>{const a=ACT[n],b=ALT[n];if(!b)return a;const f=globalThis.HG_ALT;LAST[n]=f!==undefined?f:LAST[n]===undefined?(rnd()<.5?1:0):1-LAST[n];return LAST[n]?b:a};
 const kind=m=>m.kk||(m.skin&&ACT[m.skin]?m.skin:m.type);
 const key=(k,t)=>{let i=0;while(i<k.length-2&&t>k[i+1][0])i++;const a=k[i],b=k[i+1],u=sm(a[0],b[0],t),fast=b[3]<.4&&a[3]>1?u*u:u;return a.map((v,j)=>v+(b[j]-v)*fast)};
 const L0={lampjaw:6.6};for(const n of['lampjaw','wither','gorge','choir'])NX.L[n]=(NX.L[n]||L0[n]);
-const mkPre=n0=>{const orig=K[n0];K[n0]=function(t,dt,c){const n=kind(this.m),X=ACT[n]||ACT[n0],pre=X.pre;if(!this.k2){this.k2=X;this.L+=pre+.55}
+const mkPre=n0=>{const orig=K[n0];K[n0]=function(t,dt,c){const n=kind(this.m),X=this.k2||choose(ACT[n]?n:n0),pre=X.pre;if(!this.k2){this.k2=X;this.L+=pre+.55}
  if(t>=pre){this.t-=pre;this._l-=pre;try{orig.call(this,this.t,dt,c)}finally{this.t+=pre;this._l+=pre}return}
  const{m,a,g,F,R,hit,loc}=c,S=m.S,q=key(X.k,t),two=!!(m.k.tw||m.pose2),pos=t<.32?mix3(this.p0?[this.p0[0],this.gy+.70,this.p0[2]]:loc(q[1],q[2],q[3]),loc(q[1],q[2],q[3]),sm(0,.30,t)):loc(q[1],q[2],q[3]);pos[1]=Math.max(pos[1],this.gy+.36);
  const j=.016*Math.sin(t*37);this.root=T(add(pos,[j,j*.7,0]),E(q[4],this.vy*(1-sm(.1,.4,t)*.4)+this.yaw*0,q[5]));this.ap=this.flail(1.25,{pitch:.2,jaw:.6+.4*Math.abs(Math.sin(t*9))});this.hold=loc(1.02,0,(two?.80:1.05));

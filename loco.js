@@ -17,18 +17,18 @@ class Loco{constructor(w){this.w=w;this.maxArm=1.5;this.unstick=1;this.velLimit=
  one(s,r,mv,pr){const o=this.w.cast(s,r*pr,mul(mv,1+r*(1-pr)/(len(mv)||1)));if(!o.hit)return null;return{e:add(o.p,mul(o.n,r*(1-pr))),n:o.n,c:o.c}}
  iter(s,r,mv,pr,single){const a=this.one(s,r,mv,pr);if(!a)return null;const tgt=add(s,mv),rem=sub(tgt,a.e),slip=a.c&&a.c.slip!==undefined?a.c.slip:single?.001:this.slide,pj=mul(sub(rem,mul(a.n,dot(rem,a.n))),slip);const b=this.one(a.e,r,pj,pr*pr);if(b)return{e:b.e,n:a.n,c:a.c};const m=add(a.e,pj),c=this.one(m,r,sub(tgt,m),pr*pr*pr);return{e:c?c.e:a.e,n:a.n,c:a.c}}
  // hl, a, b: head and hand offsets from the rig, already turned to world axes
- step(dt,hl,a,b,free=[false,false]){const g=this.g2||9.8;this.imp=[0,0];
+ step(dt,hl,a,b,free=[false,false]){const g=this.g2||9.8;this.imp=[0,0];if(this.boing){this.boT=.12;}else this.boT=Math.max(0,(this.boT||0)-dt);this.boing=0;
   this.vel[1]-=g*dt;this.pos=add(this.pos,mul(this.vel,dt));this.ground=false;const o={};
-  for(let k=0;k<3;k++){let any=false;for(const[y,r]of[[0,this.headR],...this.body]){const c=add(add(this.pos,hl),[0,y,0]),d=this.w.dist(c)-r;if(d<0){this.w.dist(c,o);this.pos=add(this.pos,mul(o.n,-d));const v=dot(this.vel,o.n);if(v<0){if(k===0&&v<-3)this.land=-v;this.vel=sub(this.vel,mul(o.n,v))}if(o.n[1]>.6)this.ground=true;any=true}}if(!any)break}
+  for(let k=0;k<3;k++){let any=false;for(const[y,r]of[[0,this.headR],...this.body]){const c=add(add(this.pos,hl),[0,y,0]),d=this.w.dist(c)-r;if(d<0){this.w.dist(c,o);this.pos=add(this.pos,mul(o.n,-d));const v=dot(this.vel,o.n);if(v<0){if(k===0&&v<-3)this.land=-v;if(o.c&&o.c.bo&&v<-.8){this.vel=sub(this.vel,mul(o.n,v-Math.min(8.2,1.2-v*.98)));this.boing=1;this.land=0}else this.vel=sub(this.vel,mul(o.n,v))}if(o.n[1]>.6)this.ground=true;any=true}}if(!any)break}
   if(this.ground&&!this.H[0].was&&!this.H[1].was){const f=Math.exp(-3.2*dt);this.vel[0]*=f;this.vel[2]*=f}
   const off=[a,b].map(q=>{let d=sub(q,hl);const L=len(d);if(L>this.maxArm)d=mul(d,this.maxArm/L);return add(hl,d)}),cur=i=>add(this.pos,off[i]);
   if(this.first){this.H.forEach((h,i)=>h.p=cur(i));this.lh=add(this.pos,hl);this.last=this.pos.slice();this.first=false}
-  const mv=[[0,0,0],[0,0,0]],col=[false,false];
-  for(let i=0;i<2;i++){if(free[i])continue;const h=this.H[i],d=add(sub(cur(i),h.p),[0,-2*g*dt*dt,0]),r=this.iter(h.p,this.rad,d,this.prec,true);if(r){mv[i]=h.was?sub(h.p,cur(i)):sub(r.e,cur(i));if(!h.was)this.imp[i]=len(d)/dt;h.n=r.n;h.c=r.c;this.vel=[0,0,0];col[i]=true}}
+  const mv=[[0,0,0],[0,0,0]],col=[false,false],sk=[0,0];
+  for(let i=0;i<2;i++){if(free[i])continue;const h=this.H[i],d=add(sub(cur(i),h.p),[0,-2*g*dt*dt,0]),r=this.iter(h.p,this.rad,d,this.prec,true);if(r&&r.c&&r.c.bo&&!h.was&&(this.vel[1]<-.8||this.vel[1]>.5)){if(this.vel[1]<0){this.vel[1]=Math.min(8.2,1.2-this.vel[1]*.98);this.boing=1}sk[i]=1;h.p=cur(i);continue}if(r){mv[i]=h.was?sub(h.p,cur(i)):sub(r.e,cur(i));if(!h.was)this.imp[i]=len(d)/dt;h.n=r.n;h.c=r.c;this.vel=[0,0,0];col[i]=true}}
   const both=(col[0]||this.H[0].was)&&(col[1]||this.H[1].was);let M=both?mul(add(mv[0],mv[1]),.5):add(mv[0],mv[1]);
   const hw=add(this.pos,hl),r=this.iter(this.lh,this.headR,sub(add(hw,M),this.lh),this.prec,false);if(r){M=sub(r.e,hw);if(this.w.cast(this.lh,.02,sub(add(hw,M),this.lh)).hit)M=sub(this.lh,hw)}
   this.pos=add(this.pos,M);this.lh=add(this.pos,hl);
-  for(let i=0;i<2;i++){const h=this.H[i];if(free[i]){h.p=cur(i);h.was=false;h.free=true;continue}if(h.free){h.free=false;h.p=cur(i)}const c=this.iter(h.p,this.rad,sub(cur(i),h.p),this.prec,!both);if(c){h.p=c.e;h.n=c.n;col[i]=true}else h.p=cur(i)}
+  for(let i=0;i<2;i++){const h=this.H[i];if(free[i]){h.p=cur(i);h.was=false;h.free=true;continue}if(sk[i]||this.vel[1]>.5&&(this.boT>0||this.boing)){h.p=cur(i);h.was=false;continue}if(h.free){h.free=false;h.p=cur(i)}const c=this.iter(h.p,this.rad,sub(cur(i),h.p),this.prec,!both);if(c){h.p=c.e;h.n=c.n;col[i]=true}else h.p=cur(i)}
   const v=mul(sub(this.pos,this.last),1/dt),old=this.h[this.hi];this.h[this.hi]=v;this.hi=(this.hi+1)%this.N;this.avg=add(this.avg,mul(sub(v,old),1/this.N));this.last=this.pos.slice();
   if(col[0]||col[1]){const s=len(this.avg);if(s>this.velLimit)this.vel=s*this.jumpMul>this.maxJump?mul(this.avg,this.maxJump/s):mul(this.avg,this.jumpMul)}
   for(let i=0;i<2;i++){const h=this.H[i];if(col[i]&&len(sub(cur(i),h.p))>this.unstick){const hd=this.lh;if(!this.w.cast(hd,this.rad*this.prec,sub(cur(i),hd)).hit){h.p=cur(i);col[i]=false}}h.was=col[i]}

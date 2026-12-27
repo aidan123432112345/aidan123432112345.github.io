@@ -5,7 +5,7 @@ const http = require('http'), crypto = require('crypto');
 const PORT = +process.env.PORT || 8080, VER = 1;
 // how many players fit in one room of each mode
 const CAP = { lobby: 20, night: 10, endless: 12, dark: 10, hunt: 12, test: 10 };
-const HZ = 12, MAXCONN = +process.env.MAXCONN || 400, PERIP = +process.env.PERIP || 12, ROUND = +process.env.ROUND || 180, REST = +process.env.REST || 9;
+const HZ = 20, MAXCONN = +process.env.MAXCONN || 400, PERIP = +process.env.PERIP || 12, ROUND = +process.env.ROUND || 180, REST = +process.env.REST || 9;
 const rooms = new Map(), socks = new Set(), ips = new Map(), bans = new Map(), tries = new Map(), now = () => Date.now();
 let nid = 1, rid = 1;
 // The owner is whoever knows the owner word. Only its fingerprint is kept here, the same one as in the game's config.js.
@@ -71,19 +71,23 @@ function join(q, d) {
   let r = null; for (const x of rooms.values()) if (x.mode === mode && x.code === code && x.p.length < CAP[mode] && (!r || x.p.length > r.p.length)) r = x;
   if (!r) { if (code && [...rooms.values()].some(x => x.mode === mode && x.code === code)) { q.json({ t: 'full' }); return; } r = new Room(mode, code); }
   r.p.push(q); q.room = r; if (!r.host) r.host = q.id;
-  q.json({ t: 'in', v: VER, id: q.id, host: r.host, mode, code, cap: CAP[mode], p: r.p.filter(x => x !== q).map(card), pow: r.pow, time: r.time(), rd: r.rd && roundMsg(r) });
+  q.json({ t: 'in', v: VER, id: q.id, host: r.host, mode, code, cap: CAP[mode], p: r.p.filter(x => x !== q).map(card), pow: r.pow, time: r.time(), rd: r.rd && roundMsg(r), tg: r.tg && tagMsg(r) });
   r.all({ t: 'add', p: card(q) }, q);
 }
 function leave(q) {
   const r = q.room; if (!r) return; q.room = null; r.p = r.p.filter(x => x !== q); if (!r.p.length) { rooms.delete(r.id); return; }
-  r.all({ t: 'bye', id: q.id }); if (r.host === q.id) { r.host = r.p[0].id; r.all({ t: 'host', id: r.host }); } if (r.rd) { r.rd.mon.delete(q.id); checkRound(r); }
+  r.all({ t: 'bye', id: q.id }); if (r.host === q.id) { r.host = r.p[0].id; r.all({ t: 'host', id: r.host }); } if (r.rd) { r.rd.mon.delete(q.id); checkRound(r); } if (r.tg) { r.tg.it.delete(q.id); if (r.p.length < 2) endTag(r, 'none'); else if (!r.tg.it.size) { const x = r.p[Math.floor(Math.random() * r.p.length)]; r.tg.it.add(x.id); r.all({ t: 'ev', k: 'tgd', to: x.id, id: 0 }); } }
 }
+/* ---- tag in the lobby: up to three players pass it on, with more everybody caught is it as well ---- */
+const TAGT = +process.env.TAGT || 120;
+const tagMsg = r => ({ t: 'ev', k: 'tg', it: [...r.tg.it], left: Math.max(0, Math.round((r.tg.end - now()) / 1000)) });
+function endTag(r, w) { r.tg = null; r.tgT = now() + 4000; r.all({ t: 'ev', k: 'tgo', win: w }); }
 /* ---- BE THE MONSTER online: one player hunts, everyone caught joins in ---- */
 const KINDS = ['digger', 'wither', 'gorge', 'choir']; // only the ones on two arms
 // the staff room. Anybody without the owner word who is in there got in by cheating
 const STAFF = [-30.2, -20.8, -21.6, -13.7];
 const roundMsg = r => ({ t: 'round', mon: [...r.rd.mon], kind: r.rd.kind, left: Math.max(0, Math.round((r.rd.end - now()) / 1000)) });
-function startRound(r) { const n = r.p.length > 7 ? 2 : 1, a = r.p.slice().sort(() => Math.random() - .5).slice(0, n); r.rd = { mon: new Set(a.map(q => q.id)), kind: KINDS[Math.floor(Math.random() * 3)], end: now() + ROUND * 1000 }; r.all(roundMsg(r)); }
+function startRound(r) { const n = r.p.length > 7 ? 2 : 1, a = r.p.slice().sort(() => Math.random() - .5).slice(0, n); r.rd = { mon: new Set(a.map(q => q.id)), kind: KINDS[Math.floor(Math.random() * KINDS.length)], end: now() + ROUND * 1000 }; r.all(roundMsg(r)); }
 function endRound(r, w) { r.all({ t: 'over', win: w }); r.rd = null; r.rt = now() + REST * 1000; }
 function checkRound(r) { if (!r.rd) return; if (r.p.length < 2) { r.rd = null; r.all({ t: 'over', win: 'none' }); return; } if (!r.rd.mon.size) return endRound(r, 'apes'); if (r.p.every(q => r.rd.mon.has(q.id))) endRound(r, 'monsters'); }
 
@@ -117,13 +121,16 @@ function onText(q, d) {
   if (d.k === 'dead') { r.all({ t: 'ev', k: 'dead', id: q.id }, q); return; }
   if (d.k === 'catch') { const x = r.p.find(p => p.id === +d.to); if (r.mode !== 'hunt' || !r.rd || !x || !r.rd.mon.has(q.id) || r.rd.mon.has(x.id) || !near(q, x, 6)) return; r.rd.mon.add(x.id); r.all({ t: 'ev', k: 'caught', to: x.id, id: q.id }); checkRound(r); return; }
   if (d.k === 'spk') { if (q.id !== r.host || now() - (r.sp || 0) < 8000) return; r.sp = now(); r.all({ t: 'ev', k: 'spk', n: String(d.n).slice(0, 8), s: num(d.s, 0, 1e7) | 0 }, q); return; }
+  if (d.k === 'tag0') { if (r.mode !== 'lobby' || r.tg || r.p.length < 2 || now() < (r.tgT || 0)) return; const x = r.p[Math.floor(Math.random() * r.p.length)]; r.tg = { it: new Set([x.id]), end: now() + TAGT * 1000, inf: r.p.length > 3, t: now() + 2300 }; r.all(tagMsg(r)); return; }
+  if (d.k === 'tag') { const x = r.p.find(p => p.id === +d.to), g = r.tg; if (!g || !x || now() < g.t || !g.it.has(q.id) || g.it.has(x.id) || !near(q, x, 4)) return; if (!g.inf) { g.it.clear(); g.t = now() + 1200; } g.it.add(x.id); r.all({ t: 'ev', k: 'tgd', to: x.id, id: q.id, pass: g.inf ? 0 : 1 }); if (g.inf && r.p.every(p => g.it.has(p.id))) endTag(r, 'it'); return; }
   if (d.k === 'horn') { r.all({ t: 'ev', k: 'horn', id: q.id }, q); return; }
   if (d.k === 'wave') { r.all({ t: 'ev', k: 'wave', id: q.id }, q); return; }
 }
 const PL = 34; // bytes in one player's state
 function onBin(q, b) {
   const r = q.room; if (!r) return;
-  if (b[0] === 1 && b.length === PL) { if (!q.staff) { if (b[11] > 0 && b[11] < 9) b[11] = 0; const x = b.readInt16LE(1) / 200, y = b.readInt16LE(3) / 200, z = b.readInt16LE(5) / 200; if (x > STAFF[0] && x < STAFF[1] && z > STAFF[2] && z < STAFF[3] && y > -2 && y < 4) { q.inS = q.inS || now(); if (now() - q.inS > 5000 && !q.out) { q.out = true; q.json({ t: 'kicked', ban: false, until: 0 }); setTimeout(() => q.kill(), 300); } return; } q.inS = 0; }
+  if (b[0] === 1 && b.length === PL) { if (!q.staff) { if (b[11] > 0 && b[11] < 9 || b[11] === 12) b[11] = 0; // the ones with legs are not for players
+    const x = b.readInt16LE(1) / 200, y = b.readInt16LE(3) / 200, z = b.readInt16LE(5) / 200; if (x > STAFF[0] && x < STAFF[1] && z > STAFF[2] && z < STAFF[3] && y > -2 && y < 4) { q.inS = q.inS || now(); if (now() - q.inS > 5000 && !q.out) { q.out = true; q.json({ t: 'kicked', ban: false, until: 0 }); setTimeout(() => q.kill(), 300); } return; } q.inS = 0; }
     const o = q.st, t = now(); if (!o || o.compare(b, 0, PL - 1, 0, PL - 1) || t - (q.ft || 0) > 900) { q.fresh = true; q.ft = t; } q.st = Buffer.from(b); return; } // somebody standing still costs almost nothing
   if (b[0] === 2 && q.id === r.host && b.length <= 420) { for (const x of r.p) if (x !== q) x.bin(b); }
 }
@@ -131,6 +138,7 @@ setInterval(() => {
   const t = now();
   for (const r of rooms.values()) {
     const f = r.p.filter(q => q.fresh && q.st); if (f.length) { const o = Buffer.allocUnsafe(2 + f.length * (PL + 3)); o[0] = 1; o[1] = f.length; f.forEach((q, i) => { const k = 2 + i * (PL + 3); o.writeUInt32LE(q.id, k); q.st.copy(o, k + 4, 1); }); const Z = PL + 3; for (const q of r.p) { const i = f.indexOf(q); if (i < 0) { q.bin(o); continue; } if (f.length < 2) continue; const e = Buffer.concat([o.subarray(0, 2 + i * Z), o.subarray(2 + (i + 1) * Z)]); e[1] = f.length - 1; q.bin(e); } f.forEach(q => { q.fresh = false; }); }
+    if (r.tg && t > r.tg.end) endTag(r, 'free');
     if (r.mode === 'hunt') { if (r.rd) { if (t > r.rd.end) endRound(r, 'apes'); } else if (r.p.length > 1 && t > r.rt) startRound(r); }
   }
 }, 1000 / HZ);
