@@ -6,7 +6,7 @@ const o=K.lampjaw;K.lampjaw=function(t,dt,c){const G=this.G,m=this.m;if(this.en=
  if(!this.k2){o.call(this,t,dt,c);this.L=this.k2.pre+this.en.D;return}const pre=this.k2.pre;if(t<pre)return o.call(this,t,dt,c);const u=t-pre;if(!this.es){this.es=1;m.lg.forEach(l=>l.p=null);m.trail=[];m.reach=null;this.of=[0,0,0];this.gy=0}this.skip=ALL;this.en.step.call(this,u,dt,c,(s,f)=>this.at(pre+s,f))};
 const shot=k=>(p,q,fov,roll=0,s0=1)=>{k._at=q;const t=k.t,s=(k.shake*.05+.006)*s0,c=add(p,[rnd(-s,s)+.010*Math.sin(t*2.1),rnd(-s,s)+.012*Math.sin(t*1.7+1),rnd(-s,s)]);k.cam=p;const d=norm(sub(q,c));return{p:c,yaw:Math.atan2(-d[0],-d[2]),pitch:Math.asin(cl(d[1],-1,1)),roll:roll+.02*Math.sin(t*1.9)+rnd(-s,s),fov}};
 const cam0=K.camera;K.camera=function(dt){if(!this.en||!this.k2||this.t<this.k2.pre||!this.es)return cam0.call(this,dt);return this.en.cam.call(this,this.t-this.k2.pre,shot(this),this.m.mouth?this.m.mouth():add(this.m.p,[0,1.7*this.m.S,0]))};
-const bd0=P.build;P.build=function(){const S=bd0.call(this),k=this.mode==='kill'&&this.killS;if(k&&k.es&&k.en&&k.k2&&k.t>=k.k2.pre)k.en.look.call(k,k.t-k.k2.pre,S,this.g,this);return S};
+const bd0=P.build;P.build=function(){const S=bd0.call(this),k=this.mode==='kill'&&this.killS;this.g.ek=1;if(k&&k.es&&k.en&&k.k2&&k.t>=k.k2.pre)k.en.look.call(k,k.t-k.k2.pre,S,this.g,this);return S};
 const fade=(k,u,g,b)=>{k.exp=b*(1+.45*(k.flash||0))*(u>k.en.D-.32?Math.max(0,1-(u-k.en.D+.32)/.24):1)};
 /* ---- the birthday: there was an empty chair ---- */
 const CX=-25.6,CZ=24.52,CK=[-25.6,1.24,23.5];

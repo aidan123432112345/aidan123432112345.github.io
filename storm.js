@@ -27,6 +27,6 @@ const st0=P.step;P.step=function(dt){st0.call(this,dt);const S=this.snd,w=on(thi
  if(this.thM>0&&this.noise.length)this.noise=this.noise.map(n=>({...n,l:n.l*.35}))};
 const bd0=P.build;P.build=function(){const S=bd0.call(this),g=this.g;if(!S||!on(this)||this.mode==='title')return S;const f=this.ltF||0,r=this.room,o=r==='wood';if(o||r==='back'&&S.rooms.includes('wood')||r==='pump'&&S.rooms.includes('wood'))S.rain={f};else if(r==='fair')S.rain={f,in:1};
  const k=o?.66:1,b=o?4.2:r==='fair'?1.5:r==='back'?.9:r==='pump'?.8:.12;g.base*=k*(1+b*f);const F=g.fog;if(o){g.fogD*=1.25;g.fog=[F[0]*.55+.20*f,F[1]*.6+.25*f,F[2]*.72+.36*f]}else if(r==='fair')g.fog=[F[0]+.05*f,F[1]+.065*f,F[2]+.10*f];
- if(this.fm&&o&&f>.05)this.fm.draw(S.dyn,{amb:()=>[.008+.022*f,.010+.028*f,.014+.040*f],room:'wood',r:3.4});
+ if(this.fm&&o&&f>.05)this.fm.draw(S.dyn,{amb:()=>Float32Array.from({length:18},(_,i)=>[.008+.022*f,.010+.028*f,.014+.040*f][i%3]),room:'wood',r:3.4});
  if(S.rays)for(const q of S.rays)if(q.room==='wood'&&q.c[2]>q.c[0]||q.room==='fair'&&q.c[2]>q.c[0])for(let i=0;i<3;i++)q.k[i]*=.22+(r==='fair'?1.7:2.3)*f;return S};
 })();
