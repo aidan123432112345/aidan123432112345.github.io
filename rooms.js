@@ -1,0 +1,20 @@
+/* MAULED VR: small things that happen in the new rooms. The pool, the duck, and somebody getting changed */
+(function(){
+const V=HG_LEVEL.V,{add,sub,mul,dot,len,norm}=V,{T,E,rnd,cl,lerp,fwd,sm}=HG_ACT,P=HG_GAME.prototype,{Msh}=HG_GOODS,{sub:S4}=HG_STF,BON=S4(2,0);
+const W=-2.26,DK=[22.4,-2.30,18.0],CB=[33.14,0,23.08],inP=p=>p[0]>19.6&&p[0]<30.4&&p[2]>16.2&&p[2]<20.7;
+// drops thrown up off the water
+P.splash=function(p,k=1,red=0){const Q=this.spQ||(this.spQ=[]),n=Math.round((globalThis.HG_HS?16:30)*k);for(let i=0;i<n;i++){const a=rnd(6.283),v=rnd(.6,2.4)*k;Q.push({p:[p[0]+Math.cos(a)*.15,W+.02,p[2]+Math.sin(a)*.15],v:[Math.cos(a)*v,rnd(1.6,4.6)*k,Math.sin(a)*v],s:rnd(.010,.028),t:0,r:rnd()<red?1:0})}if(Q.length>90)Q.splice(0,Q.length-90)};
+const go0=P.start;P.start=function(...a){const r=go0.apply(this,a);this.spQ=[];this.dv=0;this.ft={s:0,t:0,see:0};this.dkT=0;this.wt0=0;return r};
+const st0=P.step;P.step=function(dt){const vy=this.loco?this.loco.vel[1]:0;st0.call(this,dt);if(this.spQ&&this.spQ.length){for(const q of this.spQ){q.t+=dt;q.v[1]-=9.8*dt;q.p=add(q.p,mul(q.v,dt))}this.spQ=this.spQ.filter(q=>q.p[1]>W&&q.t<1.6)}
+ if(this.paused||this.room!=='ward'||this.mode!=='play'||this.me||!this.loco)return;const p=this.vp,L=this.loco;
+ if(p[1]>3.9&&p[2]<17.6)this.dv=1;const wet=inP(p)&&p[1]<-1.05;if(wet&&!this.wt0&&vy<-2.4){const k=cl(-vy/9)+.45;this.splash(p,k);this.sfx('splash',[p[0],W,p[2]],.6+k*.8);this.noise.push({p:p.slice(),l:16*k});if(this.dv)this.job&&this.job('dive');this.dv=0}if(p[1]<-1&&this.dv)this.dv=0;this.wt0=wet;
+ // the duck still works
+ this.dkT=(this.dkT||0)-dt;{const B=add(DK,[0,.42,0]),H=add(DK,[-.22,1.12,-.26]);let hit=0;for(const h of L.H){const a=len(sub(h.p,B))<.72,b=len(sub(h.p,H))<.50;if((a||b)&&h.was&&!h.dk)hit=1;h.dk=(a||b)&&h.was}if(L.ground&&Math.hypot(p[0]-DK[0],p[2]-DK[2])<.6&&p[1]>DK[1]+1.2){if(!this.dkS){hit=1;this.job&&this.job('duck')}this.dkS=1}else this.dkS=0;if(hit&&this.dkT<0){this.dkT=.45;this.sfx('duck',H,1.1);this.noise.push({p:DK.slice(),l:17})}}
+ // feet under a door
+ const f=this.ft;if(f&&f.s<4){const d=sub(add(CB,[0,.2,0]),p),l=len(d),F=this.vf||fwd(this.yaw),sees=l<9&&dot(d,F)/l>.62&&p[0]<32.7;if(f.s===0){if(sees&&l<6.5)f.see+=dt;if(f.see>.9&&l<3.1){f.s=1;f.t=0;this.sfx('creak',CB,.9)}}else{f.t+=dt;if(f.s===1&&f.t>3.2+f.see){f.s=2;f.t=0;f.n=0}if(f.s===2){if(f.t>f.n*.24&&f.n<4){f.n++;this.sfx('knock0',[32.8,1.2,23.05],1.8);this.sfx('clang',[32.8,1.2,23.05],.35);if(l<5)this.shake=Math.max(this.shake||0,.5)}if(f.t>2.6){f.s=4;if(l<8)this.sfx('whisp0',add(p,mul(F,-.7)),1.1)}}}}};
+const LEG=()=>{const m=new Msh();for(const s of[-1,1]){const x=s*.105;m.grid(16,8,(a,b)=>{const t=-a*6.28318,y=.05+.62*b,r=.040+.016*Math.sin(b*2.4)+(b<.12?.008*(1-b/.12):0);return[Math.cos(t)*r,y,x+Math.sin(t)*r]},BON,1);
+ // the foot: heel, arch, five toes, pointing at the door
+ m.grid(18,10,(a,b)=>{const t=-a*6.28318,q=(b-.5)*3.1415,k=Math.cos(q),c=Math.cos(t)*k,z=Math.sin(t)*k;const w=.036*(1+.30*Math.max(0,c));return[c*-.115-.055,.036+Math.sin(q)*.036*(1-.55*Math.max(0,c)),x+z*w]},BON,1);for(let i=0;i<5;i++){const z=x+(i-2)*.0165*1.1,r=i===(s>0?0:4)?.0125:.0085;m.grid(8,6,(a,b)=>{const t=-a*6.28318,q=(b-.5)*3.1415,k=Math.cos(q);return[-.170-(2-Math.abs(i-2))*.004+Math.cos(t)*k*r*1.9,.014+Math.sin(q)*r,z+Math.sin(t)*k*r]},BON,1)}}return{v:new Float32Array(m.v),i:new Uint16Array(m.i)}};
+const bd0=P.build;P.build=function(){const S=bd0.call(this);if(!S||!S.rooms)return S;if(this.spQ&&this.spQ.length&&S.glo)for(const q of this.spQ){if(S.nglo>185)break;S.glo.set([...q.p,q.s,...mul(q.v,.09),0,...(q.r?[.30,.02,.02]:[.26,.46,.46]),.8],S.nglo++*12)}
+ const f=this.ft;if(f&&f.s<2&&(this.room==='ward')&&this.mode==='play'&&this.gm!=='lobby'){const y=f.s?Math.min(1,f.t/.45):0;if(y<1){const am=this.ftA||(this.ftA=this.probe([32.4,.4,23.1],'ward')),p=[CB[0]-.02*Math.sin(this.t*.9)*(f.s?0:1),.72*y*y,CB[2]];(S.tools=S.tools||[]).push({k:'feet',geo:LEG,M:T(p,E(0,0,0)),at:p,r:.6,room:'ward',amb:am,tn:[.56,.53,.46]})}}return S};
+})();

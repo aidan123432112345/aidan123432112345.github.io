@@ -13,8 +13,10 @@ const th0=P.think;P.think=function(m,dt){const k=kd(m);if(m.rags[0]||m.type==='d
  const p=this.vp,dh=near(p,m.p),up=p[1]-m.p[1],hunt=m.st==='hunt';
  // up on a shelf is not safe any more
  if(hunt&&!this.me&&this.mode!=='kill'&&(k==='lampjaw'||k==='foreman'||k==='deadfall')&&up>(m.k.h||1.9)+.30&&up<6.4&&dh<5.4&&this.t>(m.lcd||0)&&!SAFE.has(this.room)&&this.world.los(add(m.p,[0,1.5,0]),p)){m.lh=(m.lh||0)+dt;m.cd-=dt;if(m.lh>(k==='lampjaw'?.9:1.7)){m.lh=0;m.lp={t:0,w:k==='deadfall'?.75:.55};this.sfx('snarl',m.p,1.1);return}m.sp*=Math.exp(-dt*9);m.look=p;m.mad=true;m.see=Math.max(m.see||0,3);m.jaw=lerp(m.jaw,.7,dt*5);{const d=sub(p,m.p);turn(m,Math.atan2(-d[0],-d[2]),Math.min(1,dt*7))}m.headAdd=[-.2,0,.05*Math.sin(this.t*17)];m.anim(dt);m.step(dt);return}else m.lh=Math.max(0,(m.lh||0)-dt*.5);
+ // or it has been walking on the spot right next to you
+ if(hunt&&dh>1.1&&dh<4.2){if((m.jq=(m.jq||0)-dt)<0){m.jq=.7;const q=m.jp||m.p;m.jam=Math.hypot(m.p[0]-q[0],m.p[2]-q[2])<.55?(m.jam||0)+1:0;m.jp=m.p.slice()}}else m.jam=0;
  // sat somewhere it cannot walk to: it makes up its mind to come and get you
- if(hunt&&!this.me&&this.mode==='play'&&this.gm!=='test'&&(k==='lampjaw'||k==='foreman'||k==='deadfall')&&up>(m.k.h||1.9)+.30&&up<14&&dh<6.5&&!SAFE.has(this.room)&&!this.zp){m.cp=(m.cp||0)+dt;m.see=Math.max(m.see||0,1.2);if(m.cp>5&&!m.cpw){m.cpw=1;this.sfx('snarl',m.p,1.3)}if(m.cp>(k==='lampjaw'?9:12)&&this.t>(m.lcd||0)){m.cp=0;m.cpw=0;m.lp={t:0,w:1.05,hi:1};this.sfx('roar_'+(m.skin||m.type),m.p,1.5);return}}else{m.cp=Math.max(0,(m.cp||0)-dt*.6);if(!m.cp)m.cpw=0}
+ if(hunt&&!this.me&&this.mode==='play'&&this.gm!=='test'&&(k==='lampjaw'||k==='foreman'||k==='deadfall')&&(up>(m.k.h||1.9)+.30&&up<14&&dh<6.5||m.jam>1&&up>-1)&&!SAFE.has(this.room)&&!this.zp){m.cp=(m.cp||0)+dt;m.see=Math.max(m.see||0,1.2);if(m.cp>5&&!m.cpw){m.cpw=1;this.sfx('snarl',m.p,1.3)}if(m.cp>(k==='lampjaw'?9:12)&&this.t>(m.lcd||0)){m.cp=0;m.cpw=0;m.lp={t:0,w:1.05,hi:1};this.sfx('roar_'+(m.skin||m.type),m.p,1.5);return}}else{m.cp=Math.max(0,(m.cp||0)-dt*.6);if(!m.cp)m.cpw=0}
  if(k==='foreman'&&this.mode!=='test')return ear.call(this,m,dt,dh);
  if(k==='lampjaw')return eye_.call(this,m,dt,dh);
  return th0.call(this,m,dt)};
