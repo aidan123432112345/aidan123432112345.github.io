@@ -36,7 +36,7 @@ void main(){if(dot(vP,uClip.xyz)+uClip.w<0.)discard;
  vec2 n2=(nr.xy-.5)*2.;vec3 dp1=dFdx(vP),dp2=dFdy(vP);vec2 du1=dFdx(vU),du2=dFdy(vU);vec3 p2=cross(dp2,Ng),p1=cross(Ng,dp1),T=p2*du1.x+p1*du2.x,B=p2*du1.y+p1*du2.y;float iv=inversesqrt(max(max(dot(T,T),dot(B,B)),1e-12));vec3 N=normalize(Ng+(T*n2.x+B*n2.y)*iv*1.15);vec3 dn=fwidth(N);float ro=clamp(sqrt(nr.z*nr.z+min(dot(dn,dn)*.8,.35)),.07,1.);
  vec3 L=dc(texture(uLA,vL).rgb)*uBase,Lb=dc(texture(uLB,vL).rgb);L+=Lb.r*uCh.x*vec3(1.,.06,.035)+Lb.g*uCh.y*vec3(.84,.94,1.)+Lb.b*uCh.z*vec3(.86,.95,1.);
  vec3 D=texture(uLD,vL).xyz*2.-1.;float dl=min(length(D),1.);D/=max(dl,1e-3);float rel=clamp(dot(N,D)/max(dot(Ng,D),.22),0.,1.8);vec3 df=L*mix(1.,rel,dl*.85),sp=L*dl*1.1*ggx(N,V,D,clamp(ro+.12,.30,1.));dyn(vP,N,V,ro,0.,df,sp);if(vE.y>.5&&vE.x>14.5&&vE.x<15.5){al*=.04;sp*=0.;}
- vec3 R=reflect(-V,N),t1=(uB1-vP)/R,t2=(uB0-vP)/R,tm=max(t1,t2);vec3 R2=vP+R*min(min(tm.x,tm.y),tm.z)-uPr;vec3 ev=textureLod(uEnv,R2,ro*6.5).rgb;ev=8.*ev*ev*uEnvK;float F=.04+(1.-ro)*(1.-ro)*.96*pow(1.-max(dot(N,V),0.),4.);float oc=clamp(dot(L,vec3(.3,.6,.1))*3.+.12,0.,1.);if(vE.y>.5&&vE.x>14.5&&vE.x<15.5)oc=0.;vec3 c=al*df+sp+ev*F*oc;
+ vec3 R=reflect(-V,N),t1=(uB1-vP)/R,t2=(uB0-vP)/R,tm=max(t1,t2);vec3 R2=vP+R*min(min(tm.x,tm.y),tm.z)-uPr;vec3 ev=textureLod(uEnv,R2,ro*6.5).rgb;ev=8.*ev*ev*uEnvK;if(vE.y>.5)ev*=0.;float F=.04+(1.-ro)*(1.-ro)*.96*pow(1.-max(dot(N,V),0.),4.);float oc=clamp(dot(L,vec3(.3,.6,.1))*3.+.12,0.,1.);if(vE.y>.5&&vE.x>14.5&&vE.x<15.5)oc=0.;vec3 c=al*df+sp+ev*F*oc;
 #ifndef DECAL
  if(abs(vE.x-3.)<.5||abs(vE.x-6.)<.5)c+=ev*.22*(1.-ro)*oc;
 #endif
