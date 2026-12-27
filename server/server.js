@@ -72,7 +72,7 @@ function join(q, d) {
   let r = null; for (const x of rooms.values()) if (x.mode === mode && x.code === code && x.p.length < CAP[mode] && (!r || x.p.length > r.p.length)) r = x;
   if (!r) { if (code && [...rooms.values()].some(x => x.mode === mode && x.code === code)) { q.json({ t: 'full' }); return; } r = new Room(mode, code); }
   r.p.push(q); q.room = r; if (!r.host) r.host = q.id;
-  q.json({ t: 'in', v: VER, id: q.id, host: r.host, mode, code, cap: CAP[mode], p: r.p.filter(x => x !== q).map(card), pow: r.pow, time: r.time(), rd: r.rd && roundMsg(r), tg: r.tg && tagMsg(r) });
+  q.json({ t: 'in', sv: 12, v: VER, id: q.id, host: r.host, mode, code, cap: CAP[mode], p: r.p.filter(x => x !== q).map(card), pow: r.pow, time: r.time(), rd: r.rd && roundMsg(r), tg: r.tg && tagMsg(r) });
   r.all({ t: 'add', p: card(q) }, q);
 }
 function leave(q) {
